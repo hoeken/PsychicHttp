@@ -67,6 +67,11 @@ std::string urlEncode(const char* str);
 std::string urlDecode(const char* encoded);
 #endif
 
+// Whether a result <= 0 of httpd_req_recv() is a receive timeout: the client has sent nothing for
+// recv_wait_timeout but may still send more. Anything else, 0 included, means the connection is closed
+// or broken, and every further call fails right away.
+bool psychicRecvTimedOut(int received);
+
 // Bounds-safe substring: clamps pos to the string length so it never throws.
 // Arduino String::substring() silently clamped out-of-range positions; std::string::substr()
 // throws std::out_of_range instead, and C++ exceptions are disabled on ESP-IDF builds, so an

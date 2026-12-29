@@ -7,6 +7,9 @@
 #include "PsychicWebSocket.h"
 #include "esp_idf_version.h"
 #include "esp_netif.h"
+#ifdef CONFIG_ESP_HTTPS_SERVER_ENABLE
+  #include <esp_tls_errors.h>
+#endif
 
 #if ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(5, 5, 0)
   #define esp_netif_next_compat(n) esp_netif_next_unsafe(n)
@@ -713,6 +716,16 @@ bool ON_AP_FILTER(PsychicRequest* request)
   if (netif == nullptr)
     return false;
   return (esp_netif_get_flags(netif) & ESP_NETIF_DHCP_SERVER) != 0;
+}
+
+bool psychicRecvTimedOut(int received)
+{
+#ifdef CONFIG_ESP_HTTPS_SERVER_ENABLE
+  // The HTTPS server passes on the result of esp_tls_conn_read() instead of HTTPD_SOCK_ERR_TIMEOUT.
+  if (received == ESP_TLS_ERR_SSL_WANT_READ || received == ESP_TLS_ERR_SSL_WANT_WRITE || received == ESP_TLS_ERR_SSL_TIMEOUT)
+    return true;
+#endif
+  return received == HTTPD_SOCK_ERR_TIMEOUT;
 }
 
 static std::string _urlEncode_impl(const char* str)
